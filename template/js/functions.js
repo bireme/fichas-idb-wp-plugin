@@ -1,6 +1,6 @@
 var $j = jQuery.noConflict();
 
-$j(window).load(function(){
+$j(window).on('load', function(){
 	//showTips();
 	show_more_list();
 });

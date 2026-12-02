@@ -19,14 +19,12 @@ if ( ! is_array( $data ) || empty( $data['tituloCompleto'] ) ) {
     return;
 }
 
+// CSS do KaTeX para a fórmula (HTML já renderizado pela API); registrado em IDB_Plugin::register_cdn_styles().
+wp_enqueue_style( 'idb-katex' );
+
 // Inclua o cabeçalho e outras partes do template conforme necessário
 get_header();
-?>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css"
-integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP"
-crossorigin="anonymous">
 
-<?php
 //pasta imagem
 $plugin_path = plugin_dir_url(__FILE__) . 'images/icons/';
 
@@ -85,13 +83,13 @@ function format_bullets($content)
         </nav>
     </div>
 </div>
-<div class="container">
+<div class="container idb-print">
     <h2><b><?php echo esc_html( $codigo_indicador . ' - ' . $titulo ); ?></b></h2>
 </div>
 <main class="container">
     <div class="row">
         <!-- Primeira coluna: Exibição dos dados -->
-            <div class="column-left" id="content-to-print">
+            <div class="column-left idb-print" id="content-to-print">
                 <div class="data-box">
                     <h3>Conceituação</h3>
                     <?php echo idb_kses_api_html( format_bullets( $data['conceituacao'] ) ); ?>
@@ -139,17 +137,6 @@ function format_bullets($content)
                         <!-- Exibe a fórmula -->
                         <?php // TODO(D5): formula_calculo vem da API como HTML pré-renderizado pelo KaTeX (spans + MathML); definir o escape em fase posterior. ?>
                         <p class="formula-latex" id="formula"><?php echo $formula; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
-                        <script>
-                            document.addEventListener("DOMContentLoaded", function() {
-                                if (typeof katex !== 'undefined') {
-                                    var formulaElement = document.getElementById('formula');
-                                    katex.render(formulaElement.textContent, formulaElement, {
-                                        throwOnError: false,
-                                        displayMode: true
-                                    });
-                                }
-                            });
-                        </script>
 
                         <!-- Exibe a frase "Onde", se existir -->
                         <?php if (!empty($onde)): ?>
@@ -172,19 +159,17 @@ function format_bullets($content)
                 <!-- Novas seções -->
                 <div class="data-box">
                     <h3>Categorias de Análise</h3>
-                    <p>
-                        <?php
-                        if (!empty($data['CategoriasAnalise'])):
-                            echo '<ul>';
-                            foreach ($data['CategoriasAnalise'] as $cat_analise){
-                                echo '<li>' . esc_html( $cat_analise['titulo'] ) . '</li>';
-                            }
-                            echo '<ul>';
-                        else:
-                            echo 'Não informado';
-                        endif;
-                        ?>
-                    </p>
+                    <?php
+                    if (!empty($data['CategoriasAnalise'])):
+                        echo '<ul>';
+                        foreach ($data['CategoriasAnalise'] as $cat_analise){
+                            echo '<li>' . esc_html( $cat_analise['titulo'] ) . '</li>';
+                        }
+                        echo '</ul>';
+                    else:
+                        echo '<p>Não informado</p>';
+                    endif;
+                    ?>
                 </div>
 
                 <div class="data-box">
@@ -319,7 +304,7 @@ function format_bullets($content)
                         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer"
                         style="text-decoration: none; color: inherit; display: flex; align-items: center;">
                         <img src="<?php echo esc_url( plugins_url( 'images/by-nc-sa.png', __FILE__ ) ); ?>" alt="cc-by-4.0 icon"
-                        style="width:80px; height:28px; margin-right: 8px;"><span style="font-size: 9px; line-height: 1.2;">Esta obra está sob a licença </br>Creative Commons Attribution – NonCommercial – ShareAlike – 4.0 International</span></a>
+                        style="width:80px; height:28px; margin-right: 8px;"><span style="font-size: 9px; line-height: 1.2;">Esta obra está sob a licença <br>Creative Commons Attribution – NonCommercial – ShareAlike – 4.0 International</span></a>
                     </span></p>
                 </div>
                 </div>
@@ -357,14 +342,3 @@ function format_bullets($content)
 <?php
 // Inclua o rodapé e outras partes do template conforme necessário
 get_footer();
-?>
-
-<script>
-    document.getElementById('print-button')?.addEventListener('click', function() {
-        var printContent = document.getElementById('content-to-print').innerHTML;
-        var originalContent = document.body.innerHTML;
-        document.body.innerHTML = printContent;
-        window.print();
-        document.body.innerHTML = originalContent;
-    });
-</script>

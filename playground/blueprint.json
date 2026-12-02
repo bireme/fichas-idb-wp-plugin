@@ -3,7 +3,7 @@
 	"meta": {
 		"title": "Fichas IDB — ambiente de teste",
 		"author": "BIREME/OPAS/OMS",
-		"description": "Ativa o plugin fichas-idb com a API MGDI de teste, liga o log de depuração e instala Query Monitor e Plugin Check. Uso (na pasta do plugin): npx @wp-playground/cli@latest start --blueprint=playground/blueprint.json"
+		"description": "Ativa o plugin fichas-idb com a API MGDI de teste, liga o log de depuração e instala Query Monitor, Plugin Check e, para simular a produção (ripsa.org.br), o accessibility-wp-plugin da BIREME e o Font Awesome oficial. Uso (na pasta do plugin): npx @wp-playground/cli@latest start --blueprint=playground/blueprint.json"
 	},
 	"landingPage": "/fichasidb/",
 	"preferredVersions": {
@@ -30,10 +30,22 @@
 				"permalink_structure": "/%year%/%monthnum%/%day%/%postname%/",
 				"idb_config": {
 					"plugin_slug": "fichasidb",
-					"google_analytics_code": "",
 					"mgdi_api_url": "https://mgdi-api.teste.bireme.org/api/",
 					"plugin_title": "",
 					"home_url": ""
+				},
+				"accessibility_wp_plugin_config": {
+					"accessibility_bar": "true",
+					"cookie_bar": "true",
+					"footer_bar": "false",
+					"accessibility_bar_color": "",
+					"accessibility_bar_text_color": "",
+					"accessibility_main_content": "",
+					"accessibility_menu": "",
+					"accessibility_search": "#vhl-search-input",
+					"accessibility_footer": "#footer",
+					"accessibility_font_size": "",
+					"accessibility_contrast": ""
 				}
 			}
 		},
@@ -60,6 +72,32 @@
 			"options": {
 				"activate": true
 			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "git:directory",
+				"url": "https://github.com/bireme/accessibility-wp-plugin",
+				"ref": "main"
+			},
+			"options": {
+				"activate": true,
+				"targetFolderName": "accessibility-wp-plugin"
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "font-awesome"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require_once '/wordpress/wp-load.php'; $o = get_option( 'font-awesome' ); if ( is_array( $o ) ) { $o['version'] = '6.7.0'; update_option( 'font-awesome', $o ); }"
 		},
 		{
 			"step": "mkdir",

@@ -1014,3 +1014,14 @@ body{
 .elementor-element-7f91193{
    display: none;
 }
+
+/* Impressão da ficha: só o título e o conteúdo principal (regiões .idb-print), sem cabeçalho,
+   menu, barras e rodapé do tema. Esconde todo elemento que não é, não contém e não está dentro de uma região. */
+@media print {
+   body *:not(.idb-print):not(.idb-print *):not(:has(.idb-print)) {
+      display: none !important;
+   }
+   .idb-print.column-left {
+      margin: 0;
+   }
+}

@@ -1,5 +1,4 @@
 <?php defined( 'ABSPATH' ) || exit; ?>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
 
 <div class="header-banner"><?php echo esc_html( $category_name ); ?></div>
 

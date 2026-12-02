@@ -294,7 +294,7 @@ if(!class_exists('IDB_Plugin')) {
          * Em produção o tema/plugins (Font Awesome oficial, Elementor, accessibility-wp-plugin)
          * já fornecem o Font Awesome; carregar outro duplicaria o download.
          */
-        function enqueue_fontawesome_fallback() {
+        public function enqueue_fontawesome_fallback() {
             $site_handles = array( 'font-awesome-official', 'fontawesome', 'font-awesome', 'font-awesome-5-all', 'elementor-icons-fa-solid' );
             $site_has_fa  = false;
             foreach ( $site_handles as $handle ) {
@@ -317,7 +317,7 @@ if(!class_exists('IDB_Plugin')) {
         /**
          * Registra as folhas de estilo do jsDelivr (enfileiradas só nas páginas do plugin).
          */
-        function register_cdn_styles() {
+        public function register_cdn_styles() {
             foreach ( self::CDN_STYLES as $handle => $asset ) {
                 wp_register_style( $handle, $asset['src'], array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- versão na URL do CDN.
             }
@@ -330,7 +330,7 @@ if(!class_exists('IDB_Plugin')) {
          * @param string $handle Handle da folha de estilo.
          * @return string
          */
-        function add_sri_attributes( $html, $handle ) {
+        public function add_sri_attributes( $html, $handle ) {
             if ( ! isset( self::CDN_STYLES[ $handle ] ) || false !== strpos( $html, 'integrity=' ) ) {
                 return $html;
             }

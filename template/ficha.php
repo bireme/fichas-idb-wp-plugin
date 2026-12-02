@@ -332,7 +332,7 @@ function format_bullets($content)
                     <?php if ($pdf_file_url): ?>
                         <div class="button-box">
                             <a href="<?php echo esc_url( $pdf_file_url ); ?>" class="btn-icon" target="_blank" rel="noopener noreferrer" download>
-                                <i class="fa-solid fa-file-pdf"></i> Ficha em PDF
+                                <i class="fas fa-file-pdf"></i> Ficha em PDF
                             </a>
                         </div>
                     <?php endif; ?>

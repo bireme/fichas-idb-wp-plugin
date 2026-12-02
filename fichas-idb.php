@@ -130,6 +130,8 @@ if(!class_exists('IDB_Plugin')) {
                 $idb_plugin_slug = $this->plugin_slug;
 
                 add_action('wp_enqueue_scripts', array(&$this, 'page_template_styles_scripts'));
+                // Prioridade alta: roda depois que tema e outros plugins enfileiraram seus estilos.
+                add_action('wp_enqueue_scripts', array(&$this, 'enqueue_fontawesome_fallback'), 100);
 
                 if ($this->startsWith($pagename, $this->plugin_slug)) {
                     if ($pagename == $this->plugin_slug) {
@@ -283,6 +285,32 @@ if(!class_exists('IDB_Plugin')) {
             wp_enqueue_style( 'idb-fonts', 'https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,900&display=swap', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- fonte externa, sem versão.
 
             wp_enqueue_script( 'idb-functions', IDB_PLUGIN_URL . $functions_js, array( 'jquery' ), filemtime( IDB_PLUGIN_PATH . $functions_js ), true );
+        }
+
+        /**
+         * Enfileira o Font Awesome do plugin só se o site ainda não carrega um.
+         *
+         * Em produção o tema/plugins (Font Awesome oficial, Elementor, accessibility-wp-plugin)
+         * já fornecem o Font Awesome; carregar outro duplicaria o download.
+         */
+        function enqueue_fontawesome_fallback() {
+            $site_handles = array( 'font-awesome-official', 'fontawesome', 'font-awesome', 'font-awesome-5-all', 'elementor-icons-fa-solid' );
+            $site_has_fa  = false;
+            foreach ( $site_handles as $handle ) {
+                if ( wp_style_is( $handle, 'enqueued' ) ) {
+                    $site_has_fa = true;
+                    break;
+                }
+            }
+
+            /**
+             * Filtra se o plugin deve carregar o próprio Font Awesome (idb-fontawesome).
+             *
+             * @param bool $load Padrão: true se nenhum Font Awesome conhecido estiver enfileirado.
+             */
+            if ( apply_filters( 'idb_load_fontawesome', ! $site_has_fa ) ) {
+                wp_enqueue_style( 'idb-fontawesome' );
+            }
         }
 
         /**

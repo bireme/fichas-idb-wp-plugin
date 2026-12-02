@@ -126,45 +126,46 @@ if(!class_exists('IDB_Plugin')) {
                 $pagename = substr($wp->request, $pos_slug);
             }
 
-            if (is_404() && $pos_slug !== false) {
+            if (is_404() && $pos_slug !== false && $this->startsWith($pagename, $this->plugin_slug)) {
+                $template = null;
+                if ($pagename == $this->plugin_slug) {
+                    $template = IDB_PLUGIN_PATH . '/template/indicadores.php'; // Mude isso para a página inicial desejada
+                } elseif ($pagename == $this->plugin_slug . '/indicadores-demografico') {
+                    $template = IDB_PLUGIN_PATH . '/template/cat-demografico.php';
+                } elseif ($pagename == $this->plugin_slug . '/indicadores-socioeconomicos') {
+                    $template = IDB_PLUGIN_PATH . '/template/cat-socioeconomicos.php';
+                } elseif ($pagename == $this->plugin_slug . '/indicadores-mortalidade') {
+                    $template = IDB_PLUGIN_PATH . '/template/cat-mortalidade.php';
+                } elseif ($pagename == $this->plugin_slug . '/indicadores-morbidade') {
+                    $template = IDB_PLUGIN_PATH . '/template/cat-morbidade.php';
+                } elseif ($pagename == $this->plugin_slug . '/indicadores-cobertura') {
+                    $template = IDB_PLUGIN_PATH . '/template/cat-cobertura.php';
+                } elseif ($pagename == $this->plugin_slug . '/indicadores-recursos') {
+                    $template = IDB_PLUGIN_PATH . '/template/cat-recursos.php';
+                } elseif ($pagename == $this->plugin_slug . '/indicadores-fatores-risco-protecao') {
+                    $template = IDB_PLUGIN_PATH . '/template/cat-fatores-risco-protecao.php';
+                // Verifica se a pagina termina com a string 'ficha'
+                } elseif ( substr($pagename, -strlen('ficha')) === 'ficha') {
+                    $template = IDB_PLUGIN_PATH . '/template/ficha.php';
+                }
+
+                // Caminho sem template do plugin: mantém o 404 normal do WordPress.
+                if ( ! $template ) {
+                    return;
+                }
+
                 $idb_plugin_slug = $this->plugin_slug;
 
                 add_action('wp_enqueue_scripts', array(&$this, 'page_template_styles_scripts'));
                 // Prioridade alta: roda depois que tema e outros plugins enfileiraram seus estilos.
                 add_action('wp_enqueue_scripts', array(&$this, 'enqueue_fontawesome_fallback'), 100);
 
-                if ($this->startsWith($pagename, $this->plugin_slug)) {
-                    if ($pagename == $this->plugin_slug) {
-                        $template = IDB_PLUGIN_PATH . '/template/indicadores.php'; // Mude isso para a página inicial desejada
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-listas') {
-                        $template = IDB_PLUGIN_PATH . '/template/listas.php';
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-demografico') {
-                        $template = IDB_PLUGIN_PATH . '/template/cat-demografico.php';
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-socioeconomicos') {
-                        $template = IDB_PLUGIN_PATH . '/template/cat-socioeconomicos.php';
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-mortalidade') {
-                        $template = IDB_PLUGIN_PATH . '/template/cat-mortalidade.php';
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-morbidade') {
-                        $template = IDB_PLUGIN_PATH . '/template/cat-morbidade.php';
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-cobertura') {
-                        $template = IDB_PLUGIN_PATH . '/template/cat-cobertura.php';
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-recursos') {
-                        $template = IDB_PLUGIN_PATH . '/template/cat-recursos.php';
-                    } elseif ($pagename == $this->plugin_slug . '/indicadores-fatores-risco-protecao') {
-                        $template = IDB_PLUGIN_PATH . '/template/cat-fatores-risco-protecao.php';
-                    // Verifica se a pagina termina com a string 'ficha'
-                    } elseif ( substr($pagename, -strlen('ficha')) === 'ficha') {
-                        $template = IDB_PLUGIN_PATH . '/template/ficha.php';
-                    } else {
-                        $template = IDB_PLUGIN_PATH . '/template/detail.php';
-                    }
-                    // Force status to 200 - OK
-                    status_header(200);
+                // Force status to 200 - OK
+                status_header(200);
 
-                    // Redirect to page and finish execution
-                    include($template);
-                    die();
-                }
+                // Redirect to page and finish execution
+                include($template);
+                die();
             }
         }
 

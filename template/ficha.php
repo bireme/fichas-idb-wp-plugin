@@ -19,14 +19,12 @@ if ( ! is_array( $data ) || empty( $data['tituloCompleto'] ) ) {
     return;
 }
 
+// CSS do KaTeX para a fórmula (HTML já renderizado pela API); registrado em IDB_Plugin::register_cdn_styles().
+wp_enqueue_style( 'idb-katex' );
+
 // Inclua o cabeçalho e outras partes do template conforme necessário
 get_header();
-?>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css"
-integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP"
-crossorigin="anonymous">
 
-<?php
 //pasta imagem
 $plugin_path = plugin_dir_url(__FILE__) . 'images/icons/';
 
@@ -139,17 +137,6 @@ function format_bullets($content)
                         <!-- Exibe a fórmula -->
                         <?php // TODO(D5): formula_calculo vem da API como HTML pré-renderizado pelo KaTeX (spans + MathML); definir o escape em fase posterior. ?>
                         <p class="formula-latex" id="formula"><?php echo $formula; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
-                        <script>
-                            document.addEventListener("DOMContentLoaded", function() {
-                                if (typeof katex !== 'undefined') {
-                                    var formulaElement = document.getElementById('formula');
-                                    katex.render(formulaElement.textContent, formulaElement, {
-                                        throwOnError: false,
-                                        displayMode: true
-                                    });
-                                }
-                            });
-                        </script>
 
                         <!-- Exibe a frase "Onde", se existir -->
                         <?php if (!empty($onde)): ?>

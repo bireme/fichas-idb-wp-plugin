@@ -96,6 +96,10 @@
 			}
 		},
 		{
+			"step": "runPHP",
+			"code": "<?php require_once '/wordpress/wp-load.php'; $o = get_option( 'font-awesome' ); if ( is_array( $o ) ) { $o['version'] = '6.7.0'; update_option( 'font-awesome', $o ); }"
+		},
+		{
 			"step": "mkdir",
 			"path": "/wordpress/wp-content/uploads/fichasidb/2025"
 		},

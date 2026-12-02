@@ -159,19 +159,17 @@ function format_bullets($content)
                 <!-- Novas seções -->
                 <div class="data-box">
                     <h3>Categorias de Análise</h3>
-                    <p>
-                        <?php
-                        if (!empty($data['CategoriasAnalise'])):
-                            echo '<ul>';
-                            foreach ($data['CategoriasAnalise'] as $cat_analise){
-                                echo '<li>' . esc_html( $cat_analise['titulo'] ) . '</li>';
-                            }
-                            echo '<ul>';
-                        else:
-                            echo 'Não informado';
-                        endif;
-                        ?>
-                    </p>
+                    <?php
+                    if (!empty($data['CategoriasAnalise'])):
+                        echo '<ul>';
+                        foreach ($data['CategoriasAnalise'] as $cat_analise){
+                            echo '<li>' . esc_html( $cat_analise['titulo'] ) . '</li>';
+                        }
+                        echo '</ul>';
+                    else:
+                        echo '<p>Não informado</p>';
+                    endif;
+                    ?>
                 </div>
 
                 <div class="data-box">
@@ -306,7 +304,7 @@ function format_bullets($content)
                         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer"
                         style="text-decoration: none; color: inherit; display: flex; align-items: center;">
                         <img src="<?php echo esc_url( plugins_url( 'images/by-nc-sa.png', __FILE__ ) ); ?>" alt="cc-by-4.0 icon"
-                        style="width:80px; height:28px; margin-right: 8px;"><span style="font-size: 9px; line-height: 1.2;">Esta obra está sob a licença </br>Creative Commons Attribution – NonCommercial – ShareAlike – 4.0 International</span></a>
+                        style="width:80px; height:28px; margin-right: 8px;"><span style="font-size: 9px; line-height: 1.2;">Esta obra está sob a licença <br>Creative Commons Attribution – NonCommercial – ShareAlike – 4.0 International</span></a>
                     </span></p>
                 </div>
                 </div>

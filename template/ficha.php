@@ -83,13 +83,13 @@ function format_bullets($content)
         </nav>
     </div>
 </div>
-<div class="container">
+<div class="container idb-print">
     <h2><b><?php echo esc_html( $codigo_indicador . ' - ' . $titulo ); ?></b></h2>
 </div>
 <main class="container">
     <div class="row">
         <!-- Primeira coluna: Exibição dos dados -->
-            <div class="column-left" id="content-to-print">
+            <div class="column-left idb-print" id="content-to-print">
                 <div class="data-box">
                     <h3>Conceituação</h3>
                     <?php echo idb_kses_api_html( format_bullets( $data['conceituacao'] ) ); ?>
@@ -342,14 +342,3 @@ function format_bullets($content)
 <?php
 // Inclua o rodapé e outras partes do template conforme necessário
 get_footer();
-?>
-
-<script>
-    document.getElementById('print-button')?.addEventListener('click', function() {
-        var printContent = document.getElementById('content-to-print').innerHTML;
-        var originalContent = document.body.innerHTML;
-        document.body.innerHTML = printContent;
-        window.print();
-        document.body.innerHTML = originalContent;
-    });
-</script>

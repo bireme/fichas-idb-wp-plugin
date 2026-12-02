@@ -289,13 +289,14 @@ if(!class_exists('IDB_Plugin')) {
         }
 
         /**
-         * Enfileira o Font Awesome do plugin só se o site ainda não carrega um.
+         * Enfileira o Font Awesome 6 do plugin só se o site ainda não carrega um FA 6+.
          *
-         * Em produção o tema/plugins (Font Awesome oficial, Elementor, accessibility-wp-plugin)
-         * já fornecem o Font Awesome; carregar outro duplicaria o download.
+         * O ícone do PDF usa a sintaxe do FA 6 (`fa-solid`), igual à produção, onde o plugin
+         * Font Awesome oficial (handle font-awesome-official) fornece o FA 6. Handles de FA 5
+         * (ex.: `fontawesome` 5.8.1 do accessibility-wp-plugin) não contam: não definem `fa-solid`.
          */
         public function enqueue_fontawesome_fallback() {
-            $site_handles = array( 'font-awesome-official', 'fontawesome', 'font-awesome', 'font-awesome-5-all', 'elementor-icons-fa-solid' );
+            $site_handles = array( 'font-awesome-official' );
             $site_has_fa  = false;
             foreach ( $site_handles as $handle ) {
                 if ( wp_style_is( $handle, 'enqueued' ) ) {
@@ -307,7 +308,7 @@ if(!class_exists('IDB_Plugin')) {
             /**
              * Filtra se o plugin deve carregar o próprio Font Awesome (idb-fontawesome).
              *
-             * @param bool $load Padrão: true se nenhum Font Awesome conhecido estiver enfileirado.
+             * @param bool $load Padrão: true se nenhum Font Awesome 6+ conhecido estiver enfileirado.
              */
             if ( apply_filters( 'idb_load_fontawesome', ! $site_has_fa ) ) {
                 wp_enqueue_style( 'idb-fontawesome' );

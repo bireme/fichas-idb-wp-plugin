@@ -25,12 +25,33 @@ if(!class_exists('IDB_Plugin')) {
         private $ripsa_tag_code = '21'; // Código da categoria Ripsa
 
         /**
+         * Folhas de estilo de terceiros servidas pelo jsDelivr, com hash SRI (sha384) do arquivo exato.
+         * A versão fica na URL; ao trocar a versão, recalcular o hash.
+         */
+        const CDN_STYLES = array(
+            'idb-bootstrap'   => array(
+                'src'       => 'https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css',
+                'integrity' => 'sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm',
+            ),
+            'idb-katex'       => array(
+                'src'       => 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css',
+                'integrity' => 'sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP',
+            ),
+            'idb-fontawesome' => array(
+                'src'       => 'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css',
+                'integrity' => 'sha384-nRgPTkuX86pH8yjPJUAFuASXQSSl2/bBUiNV47vSYpKFxHJhbcrGnmlYpYJMeD7a',
+            ),
+        );
+
+        /**
          * Construct the plugin object
          */
         public function __construct() {
             // register actions
 
             add_action( 'init', array(&$this, 'load_translation'));
+            add_action( 'init', array(&$this, 'register_cdn_styles'));
+            add_filter( 'style_loader_tag', array(&$this, 'add_sri_attributes'), 10, 2 );
             add_action( 'admin_menu', array(&$this, 'admin_menu'));
             add_action( 'plugins_loaded', array(&$this, 'plugin_init'));
             add_action( 'template_redirect', array(&$this, 'theme_redirect'));
@@ -252,19 +273,40 @@ if(!class_exists('IDB_Plugin')) {
         }
 
         function page_template_styles_scripts(){
-            wp_enqueue_style('bootstrap', '//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css');
-            wp_enqueue_style('style-centers', IDB_PLUGIN_URL . 'template/css/style.css');
-            wp_enqueue_style('accessibility', IDB_PLUGIN_URL . 'template/css/accessibility.css');
-            wp_enqueue_style('fontawesome', '//use.fontawesome.com/releases/v5.8.1/css/all.css');
-            wp_enqueue_style('fontgoogle', '//fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,900');
+            $style_css         = 'template/css/style.css';
+            $accessibility_css = 'template/css/accessibility.css';
+            $functions_js      = 'template/js/functions.js';
 
-            wp_enqueue_script('bootstrap', '//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js', array('jquery'), '4.0.0', true);
-            wp_enqueue_script('cookie',  IDB_PLUGIN_URL . 'template/js/cookie.js', array('jquery'), '1.0.0', true);
-            wp_enqueue_script('accessibility', IDB_PLUGIN_URL . 'template/js/accessibility.js', array('jquery'), '1.0.0', true);
-            wp_enqueue_script('functions', IDB_PLUGIN_URL . 'template/js/functions.js', array('jquery'), '1.0.0', true);
+            wp_enqueue_style( 'idb-bootstrap' );
+            wp_enqueue_style( 'idb-style', IDB_PLUGIN_URL . $style_css, array( 'idb-bootstrap' ), filemtime( IDB_PLUGIN_PATH . $style_css ) );
+            wp_enqueue_style( 'idb-accessibility', IDB_PLUGIN_URL . $accessibility_css, array(), filemtime( IDB_PLUGIN_PATH . $accessibility_css ) );
+            wp_enqueue_style( 'idb-fonts', 'https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,900&display=swap', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- fonte externa, sem versão.
 
+            wp_enqueue_script( 'idb-functions', IDB_PLUGIN_URL . $functions_js, array( 'jquery' ), filemtime( IDB_PLUGIN_PATH . $functions_js ), true );
+        }
 
-            wp_enqueue_script('jquery');
+        /**
+         * Registra as folhas de estilo do jsDelivr (enfileiradas só nas páginas do plugin).
+         */
+        function register_cdn_styles() {
+            foreach ( self::CDN_STYLES as $handle => $asset ) {
+                wp_register_style( $handle, $asset['src'], array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- versão na URL do CDN.
+            }
+        }
+
+        /**
+         * Adiciona integrity (SRI) e crossorigin às tags <link> das folhas de estilo do jsDelivr.
+         *
+         * @param string $html   Tag <link> gerada pelo WordPress.
+         * @param string $handle Handle da folha de estilo.
+         * @return string
+         */
+        function add_sri_attributes( $html, $handle ) {
+            if ( ! isset( self::CDN_STYLES[ $handle ] ) || false !== strpos( $html, 'integrity=' ) ) {
+                return $html;
+            }
+            $attributes = sprintf( '<link integrity="%s" crossorigin="anonymous" ', esc_attr( self::CDN_STYLES[ $handle ]['integrity'] ) );
+            return preg_replace( '/<link /', $attributes, $html, 1 );
         }
 
         function register_settings(){

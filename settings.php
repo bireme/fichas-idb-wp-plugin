@@ -16,6 +16,10 @@ function idb_page_admin() {
             <div id="icon-options-general" class="icon32"></div>
             <h2><?php esc_html_e( 'IDB Settings', 'idb' ); ?></h2>
 
+            <?php if ( isset( $_GET['idb_cache_cleared'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só exibe o aviso. ?>
+                <div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Cache das fichas limpo.', 'idb' ); ?></p></div>
+            <?php endif; ?>
+
             <form method="post" action="options.php">
 
                 <?php settings_fields('idb-settings-group'); ?>
@@ -69,6 +73,14 @@ function idb_page_admin() {
                 <p class="submit">
                     <input type="submit" class="button-primary" value="<?php esc_attr_e( 'Save changes' ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- string do core. ?>" />
                 </p>
+            </form>
+
+            <h2><?php esc_html_e( 'Cache', 'idb' ); ?></h2>
+            <p><?php esc_html_e( 'As fichas e a lista de indicadores ficam em cache por 12 horas. Depois de corrigir uma ficha no MGDI, limpe o cache para que a alteração apareça no site.', 'idb' ); ?></p>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="idb_clear_cache">
+                <?php wp_nonce_field( 'idb_clear_cache' ); ?>
+                <?php submit_button( __( 'Limpar cache das fichas', 'idb' ), 'secondary', 'submit', false ); ?>
             </form>
         </div>
 <?php

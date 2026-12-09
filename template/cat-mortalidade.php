@@ -1,10 +1,15 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-get_header();
+$indicadores = IDB_Plugin::instance()->api()->lista_indicadores( 'RIPSA - Mortalidade' );
 
-$plugin = new IDB_Plugin(); // Instancia o plugin
-$indicadores = $plugin->fetch_api_lista_indicadores('RIPSA - Mortalidade'); // Obtém os dados da API para a categoria "Mortalidade"
+// API fora do ar: 503 antes de qualquer saída.
+if ( is_wp_error( $indicadores ) ) {
+    IDB_Plugin::instance()->render_unavailable();
+    return;
+}
+
+get_header();
 
 if ($indicadores) {
     usort($indicadores, function ($a, $b) {

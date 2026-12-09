@@ -2,13 +2,16 @@
 /**
  * Página de categoria (template único para as 7 categorias).
  *
- * Incluído por IDB_Plugin::theme_redirect(), que define $idb_categoria (item de idb_get_categorias())
- * e $idb_categoria_slug.
+ * Carregado por IDB_Router::template_include(); a categoria (item de idb_get_categorias(), já validada)
+ * vem do roteador.
  *
  * @package Fichas_IDB
  */
 
 defined( 'ABSPATH' ) || exit;
+
+$idb_categoria      = IDB_Plugin::instance()->router()->categoria();
+$idb_categoria_slug = IDB_Plugin::instance()->router()->categoria_slug();
 
 $indicadores = IDB_Plugin::instance()->api()->lista_indicadores( $idb_categoria['api_label'] );
 

@@ -19,14 +19,13 @@ require_once(IDB_PLUGIN_PATH . '/settings.php');
 require_once(IDB_PLUGIN_PATH . '/template-functions.php');
 require_once IDB_PLUGIN_PATH . 'includes/categorias.php';
 require_once IDB_PLUGIN_PATH . 'includes/class-idb-api-client.php';
+require_once IDB_PLUGIN_PATH . 'includes/class-idb-router.php';
 require_once IDB_PLUGIN_PATH . 'includes/class-idb-plugin.php';
 
 // Instalação e desinstalação.
 register_activation_hook( __FILE__, array( 'IDB_Plugin', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'IDB_Plugin', 'deactivate' ) );
 
-// Instância única, criada já no carregamento do plugin (como antes da Fase 3): assim o
-// theme_redirect entra no template_redirect na mesma posição de sempre, antes dos callbacks
-// de plugins carregados depois deste (ex.: Query Monitor, Yoast, Redirection), que não devem
-// rodar nas páginas do plugin. Criar em plugins_loaded mudaria essa ordem.
+// Instância única, criada já no carregamento do plugin: registra os hooks (rotas em init,
+// template em template_include) e fica disponível para o hook de ativação.
 IDB_Plugin::instance();

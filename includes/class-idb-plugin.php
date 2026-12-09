@@ -46,7 +46,7 @@ final class IDB_Plugin {
     );
 
     /**
-     * Devolve a instância única, criando-a na primeira chamada (em plugins_loaded).
+     * Devolve a instância única, criando-a na primeira chamada (no carregamento do plugin, em fichas-idb.php).
      *
      * @return IDB_Plugin
      */
@@ -61,7 +61,7 @@ final class IDB_Plugin {
      * Lê o slug configurado e registra os hooks (uma única vez).
      */
     private function __construct() {
-        // A instância nasce dentro de plugins_loaded: o slug é lido aqui, não em outro callback de plugins_loaded.
+        // Slug configurado lido aqui (antes em plugin_init(), num callback de plugins_loaded).
         $idb_config = get_option( 'idb_config' );
         if ( is_array( $idb_config ) && ! empty( $idb_config['plugin_slug'] ) ) {
             $this->plugin_slug = $idb_config['plugin_slug'];

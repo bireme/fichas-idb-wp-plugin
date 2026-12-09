@@ -43,6 +43,13 @@ final class IDB_Plugin {
     private $router;
 
     /**
+     * Título da página informado pelo template (ex.: título da ficha).
+     *
+     * @var string
+     */
+    private $page_title = '';
+
+    /**
      * Cliente da API, criado sob demanda.
      *
      * @var IDB_Api_Client|null
@@ -101,8 +108,7 @@ final class IDB_Plugin {
         add_filter( 'get_search_form', array( $this, 'search_form'));
         add_filter( 'plugin_action_links_' . plugin_basename( IDB_PLUGIN_FILE ), array( $this, 'settings_link') );
         add_filter( 'document_title_separator', array( $this, 'title_tag_sep') );
-        add_filter( 'document_title_parts', array( $this, 'theme_slug_render_title'));
-        add_filter( 'wp_title', array( $this, 'theme_slug_render_wp_title'));
+        add_filter( 'document_title_parts', array( $this, 'document_title_parts' ) );
 
     } // END public function __construct
 
@@ -296,58 +302,59 @@ final class IDB_Plugin {
         return '|';
     }
 
-    function theme_slug_render_title($title) {
-        global $wp, $idb_plugin_title;
-        $pagename = '';
-
-        // check if request contains plugin slug string
-        $pos_slug = strpos($wp->request, $this->router->slug());
-        if ( $pos_slug !== false ){
-            $pagename = substr($wp->request, $pos_slug);
-        }
-
-        if ( is_404() && $pos_slug !== false ){
-            $idb_config = get_option('idb_config');
-
-            if ( function_exists( 'pll_the_languages' ) ) {
-                $current_lang = pll_current_language();
-                $idb_plugin_title = $idb_config['plugin_title_' . $current_lang];
-            }else{
-                $idb_plugin_title = $idb_config['plugin_title'];
+    /**
+     * Título do plugin nas configurações (por idioma, com Polylang); vazio → "Fichas IDB".
+     *
+     * @return string
+     */
+    public function get_plugin_title() {
+        $config = $this->get_config();
+        $key    = 'plugin_title';
+        if ( function_exists( 'pll_current_language' ) ) {
+            $lang = pll_current_language();
+            if ( $lang ) {
+                $key = 'plugin_title_' . $lang;
             }
-            $title['title'] = $idb_plugin_title . " | " . get_bloginfo('name');
         }
-
-        return $title;
+        $title = isset( $config[ $key ] ) && is_string( $config[ $key ] ) ? trim( $config[ $key ] ) : '';
+        return '' !== $title ? $title : 'Fichas IDB';
     }
 
-    function theme_slug_render_wp_title($title) {
-        global $wp, $idb_plugin_title;
-        $pagename = '';
+    /**
+     * Título da página atual, informado pelo template antes do get_header() (ex.: título da ficha).
+     *
+     * @param string $title Título.
+     */
+    public function set_page_title( $title ) {
+        $this->page_title = trim( wp_strip_all_tags( (string) $title ) );
+    }
 
-        // check if request contains plugin slug string
-        $pos_slug = strpos($wp->request, $this->router->slug());
-        if ( $pos_slug !== false ){
-            $pagename = substr($wp->request, $pos_slug);
+    /**
+     * Título do documento nas páginas do plugin: "{página} | {título do plugin}"; o WordPress
+     * acrescenta o nome do site.
+     *
+     * @param array $parts Partes do título (title, page, tagline, site).
+     * @return array
+     */
+    public function document_title_parts( $parts ) {
+        if ( ! $this->router->is_plugin_request() ) {
+            return $parts;
         }
 
-        if ( is_404() && $pos_slug !== false ){
-            $idb_config = get_option('idb_config');
+        $plugin_title = $this->get_plugin_title();
+        $page_title   = '';
 
-            if ( function_exists( 'pll_the_languages' ) ) {
-                $current_lang = pll_current_language();
-                $idb_plugin_title = $idb_config['plugin_title_' . $current_lang];
-            }else{
-                $idb_plugin_title = $idb_config['plugin_title'];
-            }
-
-            if ( $idb_plugin_title )
-                $title = $idb_plugin_title . ' | ';
-            else
-                $title = '';
+        if ( 'categoria' === $this->router->page() ) {
+            $categoria  = $this->router->categoria();
+            $page_title = $categoria['nome'];
+        } elseif ( 'ficha' === $this->router->page() ) {
+            $page_title = $this->page_title;
         }
 
-        return $title;
+        $parts['title'] = '' !== $page_title ? $page_title . ' | ' . $plugin_title : $plugin_title;
+        unset( $parts['tagline'] );
+
+        return $parts;
     }
 
     function title_tag_setup() {

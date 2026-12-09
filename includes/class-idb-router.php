@@ -156,7 +156,14 @@ final class IDB_Router {
      * @param WP_Query $query Consulta.
      */
     public function parse_query( $query ) {
+        global $wp;
+
         if ( ! $query->is_main_query() ) {
+            return;
+        }
+
+        // Só URLs que casaram com uma regra do plugin: ?idb_page=… na query string de outra URL é ignorado.
+        if ( ! isset( $wp->matched_query ) || 0 !== strpos( (string) $wp->matched_query, 'idb_page=' ) ) {
             return;
         }
 

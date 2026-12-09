@@ -363,7 +363,7 @@ final class IDB_Plugin {
 
     function page_title(){
         global $wp;
-        $pagename = $wp->query_vars["pagename"];
+        $pagename = $wp->query_vars['pagename'] ?? ''; // Ausente nas rotas do plugin (rewrite rules).
 
         if ( strpos($pagename, $this->router->slug()) === 0 ) { //pagename starts with plugin slug
             return __('IDB', 'idb') . ' | ';
@@ -372,7 +372,7 @@ final class IDB_Plugin {
 
     function search_form( $form ) {
         global $wp;
-        $pagename = $wp->query_vars["pagename"];
+        $pagename = $wp->query_vars['pagename'] ?? ''; // Ausente nas rotas do plugin (rewrite rules).
 
         if ($pagename == $this->router->slug() || preg_match('/detail\//', $pagename)) {
             $form = preg_replace('/action="([^"]*)"(.*)/','action="' . home_url($this->router->slug()) . '"',$form);

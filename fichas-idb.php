@@ -17,6 +17,7 @@ define('IDB_PLUGIN_DIR',   plugin_basename( IDB_PLUGIN_PATH ) );
 
 require_once(IDB_PLUGIN_PATH . '/settings.php');
 require_once(IDB_PLUGIN_PATH . '/template-functions.php');
+require_once IDB_PLUGIN_PATH . 'includes/categorias.php';
 require_once IDB_PLUGIN_PATH . 'includes/class-idb-api-client.php';
 require_once IDB_PLUGIN_PATH . 'includes/class-idb-plugin.php';
 

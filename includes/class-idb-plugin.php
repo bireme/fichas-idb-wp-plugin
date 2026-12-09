@@ -19,8 +19,35 @@ final class IDB_Plugin {
      */
     private static $instance = null;
 
-    private $plugin_slug = 'fichas-idb';
-    private $default_api_url = 'http://mgdi-api:8001/api/';
+    /**
+     * Valores padrão da opção idb_config.
+     */
+    const DEFAULTS = array(
+        'plugin_slug'  => 'fichas-idb',
+        'mgdi_api_url' => 'http://mgdi-api:8001/api/',
+        'plugin_title' => '',
+    );
+
+    /**
+     * Configuração lida de idb_config (com os padrões), em cache.
+     *
+     * @var array|null
+     */
+    private $config = null;
+
+    /**
+     * Roteador das páginas do plugin.
+     *
+     * @var IDB_Router
+     */
+    private $router;
+
+    /**
+     * Título da página informado pelo template (ex.: título da ficha).
+     *
+     * @var string
+     */
+    private $page_title = '';
 
     /**
      * Cliente da API, criado sob demanda.
@@ -64,45 +91,75 @@ final class IDB_Plugin {
      * Lê o slug configurado e registra os hooks (uma única vez).
      */
     private function __construct() {
-        // Slug configurado lido aqui (antes em plugin_init(), num callback de plugins_loaded).
-        $idb_config = get_option( 'idb_config' );
-        if ( is_array( $idb_config ) && ! empty( $idb_config['plugin_slug'] ) ) {
-            $this->plugin_slug = $idb_config['plugin_slug'];
-        }
+        $config       = $this->get_config();
+        $this->router = new IDB_Router( $config['plugin_slug'] );
+        $this->router->hooks();
 
         add_action( 'init', array( $this, 'load_translation'));
         add_action( 'init', array( $this, 'register_cdn_styles'));
         add_filter( 'style_loader_tag', array( $this, 'add_sri_attributes'), 10, 2 );
         add_action( 'admin_menu', array( $this, 'admin_menu'));
         add_action( 'admin_post_idb_clear_cache', array( $this, 'handle_clear_cache' ) );
-        add_action( 'add_option_idb_config', array( $this, 'flush_api_cache' ) );
-        add_action( 'update_option_idb_config', array( $this, 'flush_api_cache' ) );
-        add_action( 'template_redirect', array( $this, 'theme_redirect'));
+        add_action( 'add_option_idb_config', array( $this, 'on_config_added' ) );
+        add_action( 'update_option_idb_config', array( $this, 'on_config_updated' ), 10, 2 );
+        add_action( 'wp', array( $this, 'setup_plugin_page' ) );
         add_action( 'widgets_init', array( $this, 'register_sidebars'));
         add_action( 'after_setup_theme', array( $this, 'title_tag_setup'));
         add_filter( 'get_search_form', array( $this, 'search_form'));
         add_filter( 'plugin_action_links_' . plugin_basename( IDB_PLUGIN_FILE ), array( $this, 'settings_link') );
         add_filter( 'document_title_separator', array( $this, 'title_tag_sep') );
-        add_filter( 'document_title_parts', array( $this, 'theme_slug_render_title'));
-        add_filter( 'wp_title', array( $this, 'theme_slug_render_wp_title'));
+        add_filter( 'document_title_parts', array( $this, 'document_title_parts' ) );
 
     } // END public function __construct
 
     /**
-     * Activate the plugin
+     * Ativação: registra as regras de reescrita e regrava as regras do WordPress.
      */
-    public static function activate()
-    {
-        // Do nothing
-    } // END public static function activate
+    public static function activate() {
+        self::instance()->router()->add_rewrite_rules();
+        flush_rewrite_rules( false );
+    }
 
     /**
-     * Deactivate the plugin
+     * Desativação: apaga as regras gravadas; o WordPress as regenera, já sem as do plugin, na próxima requisição.
      */
-    public static function deactivate()
-    {
-        // Do nothing
-    } // END public static function deactivate
+    public static function deactivate() {
+        delete_option( 'rewrite_rules' );
+    }
+
+    /**
+     * Roteador das páginas do plugin.
+     *
+     * @return IDB_Router
+     */
+    public function router() {
+        return $this->router;
+    }
+
+    /**
+     * Configuração criada pela primeira vez: o slug pode ser diferente do padrão.
+     */
+    public function on_config_added() {
+        $this->flush_api_cache();
+        delete_option( 'rewrite_rules' );
+    }
+
+    /**
+     * Configuração salva: limpa o cache da API e, se o slug mudou, apaga as regras gravadas
+     * para que o WordPress as regenere com o slug novo na próxima requisição.
+     *
+     * @param mixed $old_value Valor anterior de idb_config.
+     * @param mixed $value     Valor novo de idb_config.
+     */
+    public function on_config_updated( $old_value, $value ) {
+        $this->flush_api_cache();
+
+        $old_slug = is_array( $old_value ) && isset( $old_value['plugin_slug'] ) ? $old_value['plugin_slug'] : '';
+        $new_slug = is_array( $value ) && isset( $value['plugin_slug'] ) ? $value['plugin_slug'] : '';
+        if ( $old_slug !== $new_slug ) {
+            delete_option( 'rewrite_rules' );
+        }
+    }
 
 
     function load_translation(){
@@ -111,6 +168,26 @@ final class IDB_Plugin {
         // load plugin translations
         $site_language = strtolower(get_bloginfo('language'));
         $lang = substr($site_language,0,2);
+    }
+
+    /**
+     * Configuração do plugin (opção idb_config com os valores padrão), lida uma vez por requisição.
+     * Slug e URL da API vazios caem no padrão.
+     *
+     * @return array
+     */
+    public function get_config() {
+        if ( null === $this->config ) {
+            $saved  = get_option( 'idb_config', array() );
+            $config = wp_parse_args( is_array( $saved ) ? $saved : array(), self::DEFAULTS );
+            foreach ( array( 'plugin_slug', 'mgdi_api_url' ) as $key ) {
+                if ( ! is_string( $config[ $key ] ) || '' === $config[ $key ] ) {
+                    $config[ $key ] = self::DEFAULTS[ $key ];
+                }
+            }
+            $this->config = $config;
+        }
+        return $this->config;
     }
 
     /**
@@ -142,7 +219,8 @@ final class IDB_Plugin {
      * Limpa o cache da API (configurações salvas: a URL ou o slug podem ter mudado).
      */
     public function flush_api_cache() {
-        $this->api = null;
+        $this->config = null;
+        $this->api    = null;
         IDB_Api_Client::flush_cache();
     }
 
@@ -165,8 +243,8 @@ final class IDB_Plugin {
      * Get the current API URL from settings
      */
     private function get_api_url() {
-        $idb_config = get_option('idb_config');
-        return (!empty($idb_config['mgdi_api_url'])) ? $idb_config['mgdi_api_url'] : $this->default_api_url;
+        $config = $this->get_config();
+        return $config['mgdi_api_url'];
     }
 
 
@@ -179,49 +257,21 @@ final class IDB_Plugin {
 
     }
 
-    function theme_redirect() {
-        global $wp, $idb_plugin_slug;
-        $pagename = '';
+    /**
+     * Prepara a página do plugin (action wp, depois da consulta principal): slug para os templates e CSS/JS.
+     */
+    public function setup_plugin_page() {
+        global $idb_plugin_slug;
 
-        // Check if request contains plugin slug string
-        $pos_slug = strpos($wp->request, $this->plugin_slug);
-        if ($pos_slug !== false) {
-            $pagename = substr($wp->request, $pos_slug);
+        if ( ! $this->router->is_plugin_request() ) {
+            return;
         }
 
-        if (is_404() && $pos_slug !== false && $this->startsWith($pagename, $this->plugin_slug)) {
-            // Categoria pelo segmento depois do slug do plugin (idb_get_categorias()); visível no template incluído.
-            $idb_categoria_slug = $this->startsWith( $pagename, $this->plugin_slug . '/' ) ? substr( $pagename, strlen( $this->plugin_slug ) + 1 ) : '';
-            $idb_categoria      = '' !== $idb_categoria_slug ? idb_get_categoria( $idb_categoria_slug ) : null;
+        $idb_plugin_slug = $this->router->slug();
 
-            $template = null;
-            if ($pagename == $this->plugin_slug) {
-                $template = IDB_PLUGIN_PATH . '/template/indicadores.php'; // Mude isso para a página inicial desejada
-            } elseif ( $idb_categoria ) {
-                $template = IDB_PLUGIN_PATH . 'template/categoria.php';
-            // Verifica se a pagina termina com a string 'ficha'
-            } elseif ( substr($pagename, -strlen('ficha')) === 'ficha') {
-                $template = IDB_PLUGIN_PATH . '/template/ficha.php';
-            }
-
-            // Caminho sem template do plugin: mantém o 404 normal do WordPress.
-            if ( ! $template ) {
-                return;
-            }
-
-            $idb_plugin_slug = $this->plugin_slug;
-
-            add_action('wp_enqueue_scripts', array( $this, 'page_template_styles_scripts'));
-            // Prioridade alta: roda depois que tema e outros plugins enfileiraram seus estilos.
-            add_action('wp_enqueue_scripts', array( $this, 'enqueue_fontawesome_fallback'), 100);
-
-            // Force status to 200 - OK
-            status_header(200);
-
-            // Redirect to page and finish execution
-            include($template);
-            die();
-        }
+        add_action( 'wp_enqueue_scripts', array( $this, 'page_template_styles_scripts' ) );
+        // Prioridade alta: roda depois que tema e outros plugins enfileiraram seus estilos.
+        add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_fontawesome_fallback' ), 100 );
     }
 
     function register_sidebars(){
@@ -252,58 +302,59 @@ final class IDB_Plugin {
         return '|';
     }
 
-    function theme_slug_render_title($title) {
-        global $wp, $idb_plugin_title;
-        $pagename = '';
-
-        // check if request contains plugin slug string
-        $pos_slug = strpos($wp->request, $this->plugin_slug);
-        if ( $pos_slug !== false ){
-            $pagename = substr($wp->request, $pos_slug);
-        }
-
-        if ( is_404() && $pos_slug !== false ){
-            $idb_config = get_option('idb_config');
-
-            if ( function_exists( 'pll_the_languages' ) ) {
-                $current_lang = pll_current_language();
-                $idb_plugin_title = $idb_config['plugin_title_' . $current_lang];
-            }else{
-                $idb_plugin_title = $idb_config['plugin_title'];
+    /**
+     * Título do plugin nas configurações (por idioma, com Polylang); vazio → "Fichas IDB".
+     *
+     * @return string
+     */
+    public function get_plugin_title() {
+        $config = $this->get_config();
+        $key    = 'plugin_title';
+        if ( function_exists( 'pll_current_language' ) ) {
+            $lang = pll_current_language();
+            if ( $lang ) {
+                $key = 'plugin_title_' . $lang;
             }
-            $title['title'] = $idb_plugin_title . " | " . get_bloginfo('name');
         }
-
-        return $title;
+        $title = isset( $config[ $key ] ) && is_string( $config[ $key ] ) ? trim( $config[ $key ] ) : '';
+        return '' !== $title ? $title : 'Fichas IDB';
     }
 
-    function theme_slug_render_wp_title($title) {
-        global $wp, $idb_plugin_title;
-        $pagename = '';
+    /**
+     * Título da página atual, informado pelo template antes do get_header() (ex.: título da ficha).
+     *
+     * @param string $title Título.
+     */
+    public function set_page_title( $title ) {
+        $this->page_title = trim( wp_strip_all_tags( (string) $title ) );
+    }
 
-        // check if request contains plugin slug string
-        $pos_slug = strpos($wp->request, $this->plugin_slug);
-        if ( $pos_slug !== false ){
-            $pagename = substr($wp->request, $pos_slug);
+    /**
+     * Título do documento nas páginas do plugin: "{página} | {título do plugin}"; o WordPress
+     * acrescenta o nome do site.
+     *
+     * @param array $parts Partes do título (title, page, tagline, site).
+     * @return array
+     */
+    public function document_title_parts( $parts ) {
+        if ( ! $this->router->is_plugin_request() ) {
+            return $parts;
         }
 
-        if ( is_404() && $pos_slug !== false ){
-            $idb_config = get_option('idb_config');
+        $plugin_title = $this->get_plugin_title();
+        $page_title   = '';
 
-            if ( function_exists( 'pll_the_languages' ) ) {
-                $current_lang = pll_current_language();
-                $idb_plugin_title = $idb_config['plugin_title_' . $current_lang];
-            }else{
-                $idb_plugin_title = $idb_config['plugin_title'];
-            }
-
-            if ( $idb_plugin_title )
-                $title = $idb_plugin_title . ' | ';
-            else
-                $title = '';
+        if ( 'categoria' === $this->router->page() ) {
+            $categoria  = $this->router->categoria();
+            $page_title = $categoria['nome'];
+        } elseif ( 'ficha' === $this->router->page() ) {
+            $page_title = $this->page_title;
         }
 
-        return $title;
+        $parts['title'] = '' !== $page_title ? $page_title . ' | ' . $plugin_title : $plugin_title;
+        unset( $parts['tagline'] );
+
+        return $parts;
     }
 
     function title_tag_setup() {
@@ -312,19 +363,19 @@ final class IDB_Plugin {
 
     function page_title(){
         global $wp;
-        $pagename = $wp->query_vars["pagename"];
+        $pagename = $wp->query_vars['pagename'] ?? ''; // Ausente nas rotas do plugin (rewrite rules).
 
-        if ( strpos($pagename, $this->plugin_slug) === 0 ) { //pagename starts with plugin slug
+        if ( strpos($pagename, $this->router->slug()) === 0 ) { //pagename starts with plugin slug
             return __('IDB', 'idb') . ' | ';
         }
     }
 
     function search_form( $form ) {
         global $wp;
-        $pagename = $wp->query_vars["pagename"];
+        $pagename = $wp->query_vars['pagename'] ?? ''; // Ausente nas rotas do plugin (rewrite rules).
 
-        if ($pagename == $this->plugin_slug || preg_match('/detail\//', $pagename)) {
-            $form = preg_replace('/action="([^"]*)"(.*)/','action="' . home_url($this->plugin_slug) . '"',$form);
+        if ($pagename == $this->router->slug() || preg_match('/detail\//', $pagename)) {
+            $form = preg_replace('/action="([^"]*)"(.*)/','action="' . home_url($this->router->slug()) . '"',$form);
         }
 
         return $form;
@@ -442,11 +493,6 @@ final class IDB_Plugin {
         $settings_link = '<a href="options-general.php?page=idb.php">Settings</a>';
         array_unshift($links, $settings_link);
         return $links;
-    }
-
-    function startsWith ($string, $startString) {
-        $len = strlen($startString);
-        return (substr($string, 0, $len) === $startString);
     }
 
 } // END class IDB_Plugin

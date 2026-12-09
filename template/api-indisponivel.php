@@ -1,7 +1,7 @@
 <?php
 /**
  * Página exibida (com status 503) quando a API de fichas está fora do ar.
- * Incluída por IDB_Plugin::render_unavailable(); $idb_plugin_slug vem do global definido em IDB_Plugin::theme_redirect().
+ * Incluída por IDB_Plugin::render_unavailable(); $idb_plugin_slug vem do global definido em IDB_Plugin::setup_plugin_page().
  *
  * @package Fichas_IDB
  */

@@ -1,7 +1,7 @@
 <?php
 /**
  * Página exibida (com status 404) quando a ficha solicitada é inválida ou não existe.
- * Incluída por template/ficha.php; $idb_plugin_slug vem de IDB_Plugin::theme_redirect().
+ * Incluída por template/ficha.php; $idb_plugin_slug vem de IDB_Plugin::setup_plugin_page().
  */
 
 defined( 'ABSPATH' ) || exit;

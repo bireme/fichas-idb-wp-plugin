@@ -20,9 +20,13 @@ if ( is_wp_error( $data ) ) {
 if ( ! is_array( $data ) || empty( $data['tituloCompleto'] ) ) {
     status_header( 404 );
     nocache_headers();
+    IDB_Plugin::instance()->set_page_title( 'Ficha não encontrada' );
     include __DIR__ . '/ficha-nao-encontrada.php';
     return;
 }
+
+// Título do documento (<title>), montado em IDB_Plugin::document_title_parts().
+IDB_Plugin::instance()->set_page_title( $data['tituloCompleto'] );
 
 // CSS do KaTeX para a fórmula (HTML já renderizado pela API); registrado em IDB_Plugin::register_cdn_styles().
 wp_enqueue_style( 'idb-katex' );

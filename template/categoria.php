@@ -60,7 +60,7 @@ get_header();
                             $titulo = $indicador['tituloCompleto'];
                             $codigo_api = $indicador['codigo'];
                             $codigo_indicador = $indicador['prefixo'];
-                            $urlprefixo = return_categoria_por_prefixo($indicador['prefixo']);
+                            $urlprefixo = idb_categoria_por_prefixo( $codigo_indicador ) ?? $idb_categoria_slug;
 
                             // Obtenha o código diretamente da query string da URL
                             $param_code = isset($indicador['link']) ? explode('code=', $indicador['link'])[1] : '';

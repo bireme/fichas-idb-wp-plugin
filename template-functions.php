@@ -330,24 +330,4 @@ if ( ! function_exists( 'idb_kses_api_html' ) ) {
     }
 }
 
-if ( !function_exists('return_categoria_por_prefixo') ) {
-    function return_categoria_por_prefixo($prefixo){
-        $mapa = [
-        'DEM' => 'indicadores-demografico',
-        'SOC' => 'indicadores-socioeconomico',
-        'MRT' => 'indicadores-mortalidade',
-        'MRB' => 'indicadores-morbidade',
-        'FRP' => 'indicadores-fatores-risco-protecao',
-        'COB' => 'indicadores-cobertura',
-        'REC' => 'indicadores-recursos',
-        ];
-        foreach ($mapa as $chave => $valor) {
-            if (str_contains($prefixo, $chave)) {
-                return $valor;
-            }
-        }
-    return null;
-    }
-}
-
 ?>

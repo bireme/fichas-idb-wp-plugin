@@ -1,6 +1,29 @@
-<?php defined( 'ABSPATH' ) || exit; ?>
+<?php
+/**
+ * Página de categoria (template único para as 7 categorias).
+ *
+ * Incluído por IDB_Plugin::theme_redirect(), que define $idb_categoria (item de idb_get_categorias())
+ * e $idb_categoria_slug.
+ *
+ * @package Fichas_IDB
+ */
 
-<div class="header-banner"><?php echo esc_html( $category_name ); ?></div>
+defined( 'ABSPATH' ) || exit;
+
+$indicadores = IDB_Plugin::instance()->api()->lista_indicadores( $idb_categoria['api_label'] );
+
+// API fora do ar: 503 antes de qualquer saída.
+if ( is_wp_error( $indicadores ) ) {
+    IDB_Plugin::instance()->render_unavailable();
+    return;
+}
+
+$grupos = idb_agrupar_por_dimensao( $indicadores, $idb_categoria['prefixo'] );
+
+get_header();
+?>
+
+<div class="header-banner"><?php echo esc_html( $idb_categoria['nome'] ); ?></div>
 
 <div class="container-bread-indicadores">
     <div class="breadcrumb">
@@ -8,7 +31,7 @@
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="<?php echo esc_url( home_url() ); ?>">Home</a></li>
                 <li class="breadcrumb-item"><a href="<?php echo esc_url( site_url( $idb_plugin_slug ) ); ?>">Fichas IDB</a></li>
-                <li class="breadcrumb-item active" aria-current="page"><a><?php echo esc_html( $category_name ); ?></a></li>
+                <li class="breadcrumb-item active" aria-current="page"><a><?php echo esc_html( $idb_categoria['nome'] ); ?></a></li>
             </ol>
         </nav>
     </div>
@@ -17,19 +40,19 @@
 <div class="dem-container">
     <div class="left-column">
         <div class="indicator-circle">
-            <img src="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'images/icons/' . $category_image ); ?>" alt="<?php echo esc_attr( $category_name ); ?>" class="dem-icon">
+            <img src="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'images/icons/' . $idb_categoria['icone'] ); ?>" alt="<?php echo esc_attr( $idb_categoria['nome'] ); ?>" class="dem-icon">
         </div>
-        <div class="dem-label"><?php echo esc_html( $category_name ); ?></div>
+        <div class="dem-label"><?php echo esc_html( $idb_categoria['nome'] ); ?></div>
         <div class="vertical-line"></div>
     </div>
     <div class="right-column">
         <ul type="none" class="title-fqi"><?php dynamic_sidebar('fqi') ?></ul>
         <div class="accordion-container">
-             <?php foreach ($grupos as $key => $fichas): ?>
+             <?php foreach ( $grupos as $numero => $fichas ) : ?>
                 <div class="accordion-item">
                     <button class="accordion-toggle">
                         <span class="circle">+</span>
-                        <strong>Dimensão <?php echo esc_html( explode( '.', $key )[1] ); ?>:</strong> <?php echo esc_html( $dimensoes[ $key ] ?? '' ); ?>
+                        <strong>Dimensão <?php echo esc_html( $numero ); ?>:</strong> <?php echo esc_html( $idb_categoria['dimensoes'][ $numero ] ?? '' ); ?>
                     </button>
                     <div class="accordion-content">
                         <?php foreach ($fichas as $indicador): ?>
@@ -37,7 +60,7 @@
                             $titulo = $indicador['tituloCompleto'];
                             $codigo_api = $indicador['codigo'];
                             $codigo_indicador = $indicador['prefixo'];
-                            $urlprefixo = return_categoria_por_prefixo($indicador['prefixo']);
+                            $urlprefixo = idb_categoria_por_prefixo( $codigo_indicador ) ?? $idb_categoria_slug;
 
                             // Obtenha o código diretamente da query string da URL
                             $param_code = isset($indicador['link']) ? explode('code=', $indicador['link'])[1] : '';
@@ -153,3 +176,7 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 </script>
+<?php
+include __DIR__ . '/remover-links.php';
+
+get_footer();

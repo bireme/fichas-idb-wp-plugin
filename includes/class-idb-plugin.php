@@ -190,23 +190,15 @@ final class IDB_Plugin {
         }
 
         if (is_404() && $pos_slug !== false && $this->startsWith($pagename, $this->plugin_slug)) {
+            // Categoria pelo segmento depois do slug do plugin (idb_get_categorias()); visível no template incluído.
+            $idb_categoria_slug = $this->startsWith( $pagename, $this->plugin_slug . '/' ) ? substr( $pagename, strlen( $this->plugin_slug ) + 1 ) : '';
+            $idb_categoria      = '' !== $idb_categoria_slug ? idb_get_categoria( $idb_categoria_slug ) : null;
+
             $template = null;
             if ($pagename == $this->plugin_slug) {
                 $template = IDB_PLUGIN_PATH . '/template/indicadores.php'; // Mude isso para a página inicial desejada
-            } elseif ($pagename == $this->plugin_slug . '/indicadores-demografico') {
-                $template = IDB_PLUGIN_PATH . '/template/cat-demografico.php';
-            } elseif ($pagename == $this->plugin_slug . '/indicadores-socioeconomicos') {
-                $template = IDB_PLUGIN_PATH . '/template/cat-socioeconomicos.php';
-            } elseif ($pagename == $this->plugin_slug . '/indicadores-mortalidade') {
-                $template = IDB_PLUGIN_PATH . '/template/cat-mortalidade.php';
-            } elseif ($pagename == $this->plugin_slug . '/indicadores-morbidade') {
-                $template = IDB_PLUGIN_PATH . '/template/cat-morbidade.php';
-            } elseif ($pagename == $this->plugin_slug . '/indicadores-cobertura') {
-                $template = IDB_PLUGIN_PATH . '/template/cat-cobertura.php';
-            } elseif ($pagename == $this->plugin_slug . '/indicadores-recursos') {
-                $template = IDB_PLUGIN_PATH . '/template/cat-recursos.php';
-            } elseif ($pagename == $this->plugin_slug . '/indicadores-fatores-risco-protecao') {
-                $template = IDB_PLUGIN_PATH . '/template/cat-fatores-risco-protecao.php';
+            } elseif ( $idb_categoria ) {
+                $template = IDB_PLUGIN_PATH . 'template/categoria.php';
             // Verifica se a pagina termina com a string 'ficha'
             } elseif ( substr($pagename, -strlen('ficha')) === 'ficha') {
                 $template = IDB_PLUGIN_PATH . '/template/ficha.php';

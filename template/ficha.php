@@ -268,20 +268,9 @@ function format_bullets($content)
                 <div class="data-box citation">
                     <h3>Como Citar</h3>
                     <?php
-                    $temas = [
-                        'a-demografico' => 'Demográfico',
-                        'b-socioeconomicos' => 'Socioeconômico',
-                        'c-mortalidade' => 'Mortalidade',
-                        'd-morbidade' => 'Morbidade',
-                        'e-recursos' => 'Recursos',
-                        'f-cobertura' => 'Cobertura',
-                        'g-fatores-risco-protecao' => 'Fatores de Risco e Proteção'
-                    ];
-                    $current_alias = '';
-                    if (preg_match('/\/fichasidb\/([^\/]+)\//', $_SERVER['REQUEST_URI'], $matches)) {
-                        $current_alias = $matches[1];
-                    }
-                    $tema = $temas[$current_alias] ?? 'Indefinido';
+                    // Tema (nome da categoria) pelo prefixo do indicador.
+                    $categoria_ficha = idb_get_categoria( (string) idb_categoria_por_prefixo( $codigo_indicador ) );
+                    $tema = $categoria_ficha['nome'] ?? 'Indefinido';
                     $titulo_ref = $codigo_indicador . ' - ' . $titulo;
                     $doi = isset($data['doi']) && !empty($data['doi']) ? $data['doi'] : 'DOI não disponível';
                     $site_url = site_url();

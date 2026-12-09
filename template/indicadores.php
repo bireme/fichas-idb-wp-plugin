@@ -5,15 +5,15 @@ get_header();
 
 $plugin_path = plugin_dir_url(__FILE__) . 'images/icons/';
 
-$indicadores = [
-    ['letra' => 'DEM', 'icone' => 'demografico.png', 'nome' => 'Demográfico', 'link' => 'indicadores-demografico'],
-    ['letra' => 'B', 'icone' => 'socioeconomico.png', 'nome' => 'Socioeconômico', 'link' => 'indicadores-socioeconomicos'],
-    ['letra' => 'C', 'icone' => 'mortalidade.png', 'nome' => 'Mortalidade', 'link' => 'indicadores-mortalidade'],
-    ['letra' => 'D', 'icone' => 'morbidade.png', 'nome' => 'Morbidade', 'link' => 'indicadores-morbidade'],
-    ['letra' => 'G', 'icone' => 'fatores_de_risco.png', 'nome' => 'Fatores de Risco e Proteção', 'link' => 'indicadores-fatores-risco-protecao'],
-    ['letra' => 'F', 'icone' => 'cobertura.png', 'nome' => 'Cobertura', 'link' => 'indicadores-cobertura'],
-    ['letra' => 'E', 'icone' => 'recursos.png', 'nome' => 'Recursos', 'link' => 'indicadores-recursos'],
-];
+// Cartões da home a partir da fonte única de categorias (includes/categorias.php).
+$indicadores = array();
+foreach ( idb_get_categorias() as $slug => $categoria ) {
+    $indicadores[] = array(
+        'icone' => $categoria['icone'],
+        'nome'  => $categoria['nome'],
+        'link'  => $slug,
+    );
+}
 ?>
 <!-- Estilos -->
 <style>
@@ -150,8 +150,7 @@ $indicadores = [
 <div class="indicators-section">
     <div class="indicators-row">
         <?php foreach (array_slice($indicadores, 0, 4) as $indicador): ?>
-            <?php $is_active = $indicador['letra'] === $indicador_ativo; ?>
-            <a href="<?php echo esc_url( site_url( $idb_plugin_slug . '/' . $indicador['link'] ) ); ?>" class="indicator-card <?php echo esc_attr( $is_active ? 'active' : '' ); ?>">
+            <a href="<?php echo esc_url( site_url( $idb_plugin_slug . '/' . $indicador['link'] ) ); ?>" class="indicator-card">
                 <div class="indicator-icon-circle">
                     <img src="<?php echo esc_url( $plugin_path . $indicador['icone'] ); ?>" alt="<?php echo esc_attr( $indicador['nome'] ); ?>" />
                 </div>
@@ -162,11 +161,8 @@ $indicadores = [
 
     <div class="indicators-row">
         <?php foreach (array_slice($indicadores, 4) as $i => $indicador): ?>
-            <?php
-                $is_active = $indicador['letra'] === $indicador_ativo;
-                $is_last = $i === 2 ? 'last-indicator' : '';
-            ?>
-            <a href="<?php echo esc_url( site_url( $idb_plugin_slug . '/' . $indicador['link'] ) ); ?>" class="indicator-card <?php echo esc_attr( $is_active ? 'active' : '' ); ?> <?php echo esc_attr( $is_last ); ?>">
+            <?php $is_last = $i === 2 ? 'last-indicator' : ''; ?>
+            <a href="<?php echo esc_url( site_url( $idb_plugin_slug . '/' . $indicador['link'] ) ); ?>" class="indicator-card <?php echo esc_attr( $is_last ); ?>">
                 <div class="indicator-icon-circle">
                     <img src="<?php echo esc_url( $plugin_path . $indicador['icone'] ); ?>" alt="<?php echo esc_attr( $indicador['nome'] ); ?>" />
                 </div>

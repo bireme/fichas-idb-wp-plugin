@@ -5,10 +5,15 @@ defined( 'ABSPATH' ) || exit;
 $codigo_api = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 // Só consulta a API se o código tiver formato válido.
-$data = false;
+$data = null;
 if ( preg_match( '/^[A-Za-z0-9_\-]{1,40}$/', $codigo_api ) ) {
-    $plugin = IDB_Plugin::instance();
-    $data   = $plugin->fetch_api_indicador( $codigo_api );
+    $data = IDB_Plugin::instance()->api()->indicador( $codigo_api );
+}
+
+// API fora do ar: 503 (não 404, para não desindexar a ficha).
+if ( is_wp_error( $data ) ) {
+    IDB_Plugin::instance()->render_unavailable();
+    return;
 }
 
 // Código inválido, ausente ou ficha inexistente: 404 antes de qualquer saída.

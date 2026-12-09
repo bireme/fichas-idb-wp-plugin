@@ -18,7 +18,13 @@ final class IDB_Plugin {
 
     private $plugin_slug = 'fichas-idb';
     private $default_api_url = 'http://mgdi-api:8001/api/';
-    private $ripsa_tag_code = '21'; // Código da categoria Ripsa
+
+    /**
+     * Cliente da API, criado sob demanda.
+     *
+     * @var IDB_Api_Client|null
+     */
+    private $api = null;
 
     /**
      * Folhas de estilo de terceiros servidas pelo jsDelivr, com hash SRI (sha384) do arquivo exato.
@@ -99,6 +105,31 @@ final class IDB_Plugin {
         // load plugin translations
         $site_language = strtolower(get_bloginfo('language'));
         $lang = substr($site_language,0,2);
+    }
+
+    /**
+     * Cliente da API MGDI (com cache e disjuntor).
+     *
+     * @return IDB_Api_Client
+     */
+    public function api() {
+        if ( null === $this->api ) {
+            $this->api = new IDB_Api_Client( $this->get_api_url() );
+        }
+        return $this->api;
+    }
+
+    /**
+     * Responde 503 com a página "temporariamente indisponível" (API fora do ar).
+     * Deve ser chamado antes de qualquer saída; o template que chama deve retornar em seguida.
+     */
+    public function render_unavailable() {
+        global $idb_plugin_slug;
+
+        status_header( 503 );
+        header( 'Retry-After: 300' );
+        nocache_headers();
+        include IDB_PLUGIN_PATH . 'template/api-indisponivel.php';
     }
 
     /**
@@ -395,64 +426,6 @@ final class IDB_Plugin {
     function startsWith ($string, $startString) {
         $len = strlen($startString);
         return (substr($string, 0, $len) === $startString);
-    }
-
-    function fetch_api_indicador($indicator) {
-        $api_url = $this->get_api_url() . 'indicador/' . rawurlencode( $indicator ) . '?format=html';
-        $response = wp_remote_get($api_url, array('timeout' => 20));
-
-        if (is_wp_error($response)) {
-            return false;
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            return false;
-        }
-
-        return $data;
-    }
-
-    function fetch_api_lista_indicadores($categoria) {
-        $cache_key = 'api_lista_indicadores'; // Gera uma chave única para o cache
-        $cache_duration = 12 * HOUR_IN_SECONDS; // Define o tempo de cache em 12 horas
-        $indicadores = [];
-
-        // Verifica se os dados já estão no cache
-        $data = get_transient($cache_key);
-
-        if ($data === false) {
-            // Se não houver dados no cache, faz a requisição à API
-            $api_url = $this->get_api_url() . 'tag-categoria/' . $this->ripsa_tag_code . '?ativo=true';
-            $response = wp_remote_get($api_url, array('timeout' => 20));
-
-            if (!is_wp_error($response)) {
-
-                $body = wp_remote_retrieve_body($response);
-                $data = json_decode($body, true);
-
-                if (!empty($data) && isset($data['Tags'])) {
-                    // Armazena os dados no cache
-                    set_transient($cache_key, $data, $cache_duration);
-                }else{
-                    // Se a resposta não contiver dados válidos, retorna um array vazio
-                    return [];
-                }
-           }
-        }
-
-        $tags = $data['Tags'] ?? [];
-        foreach ($tags as $tag) {
-            if (trim($tag['descricao']) == trim($categoria)) {
-                if (isset($tag['Indicadores']) && is_array($tag['Indicadores'])) {
-                    $indicadores = $tag['Indicadores'];
-                    break; // Encerra o loop após encontrar a categoria desejada
-                }
-            }
-        }
-        return $indicadores;
     }
 
 } // END class IDB_Plugin

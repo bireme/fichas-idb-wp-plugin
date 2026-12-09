@@ -71,6 +71,9 @@ final class IDB_Plugin {
         add_action( 'init', array( $this, 'register_cdn_styles'));
         add_filter( 'style_loader_tag', array( $this, 'add_sri_attributes'), 10, 2 );
         add_action( 'admin_menu', array( $this, 'admin_menu'));
+        add_action( 'admin_post_idb_clear_cache', array( $this, 'handle_clear_cache' ) );
+        add_action( 'add_option_idb_config', array( $this, 'flush_api_cache' ) );
+        add_action( 'update_option_idb_config', array( $this, 'flush_api_cache' ) );
         add_action( 'template_redirect', array( $this, 'theme_redirect'));
         add_action( 'widgets_init', array( $this, 'register_sidebars'));
         add_action( 'after_setup_theme', array( $this, 'title_tag_setup'));
@@ -130,6 +133,29 @@ final class IDB_Plugin {
         header( 'Retry-After: 300' );
         nocache_headers();
         include IDB_PLUGIN_PATH . 'template/api-indisponivel.php';
+    }
+
+    /**
+     * Limpa o cache da API (configurações salvas: a URL ou o slug podem ter mudado).
+     */
+    public function flush_api_cache() {
+        $this->api = null;
+        IDB_Api_Client::flush_cache();
+    }
+
+    /**
+     * Botão "Limpar cache das fichas" (admin-post.php?action=idb_clear_cache).
+     */
+    public function handle_clear_cache() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), 403 ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- string do core.
+        }
+        check_admin_referer( 'idb_clear_cache' );
+
+        $this->flush_api_cache();
+
+        wp_safe_redirect( add_query_arg( 'idb_cache_cleared', '1', admin_url( 'options-general.php?page=idb' ) ) );
+        exit;
     }
 
     /**

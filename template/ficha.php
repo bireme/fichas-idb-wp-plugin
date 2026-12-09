@@ -7,7 +7,7 @@ $codigo_api = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['c
 // Só consulta a API se o código tiver formato válido.
 $data = false;
 if ( preg_match( '/^[A-Za-z0-9_\-]{1,40}$/', $codigo_api ) ) {
-    $plugin = new IDB_Plugin();
+    $plugin = IDB_Plugin::instance();
     $data   = $plugin->fetch_api_indicador( $codigo_api );
 }
 

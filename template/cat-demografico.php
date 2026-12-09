@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$plugin = new IDB_Plugin(); // Instancia o plugin
+$plugin = IDB_Plugin::instance();
 $indicadores = $plugin->fetch_api_lista_indicadores('RIPSA - Demográfico'); // Obtém os dados da API para a categoria "Demográfico"
 
 if ($indicadores) {

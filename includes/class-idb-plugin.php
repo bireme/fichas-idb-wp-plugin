@@ -19,8 +19,28 @@ final class IDB_Plugin {
      */
     private static $instance = null;
 
-    private $plugin_slug = 'fichas-idb';
-    private $default_api_url = 'http://mgdi-api:8001/api/';
+    /**
+     * Valores padrão da opção idb_config.
+     */
+    const DEFAULTS = array(
+        'plugin_slug'  => 'fichas-idb',
+        'mgdi_api_url' => 'http://mgdi-api:8001/api/',
+        'plugin_title' => '',
+    );
+
+    /**
+     * Configuração lida de idb_config (com os padrões), em cache.
+     *
+     * @var array|null
+     */
+    private $config = null;
+
+    /**
+     * Slug configurado (página do plugin).
+     *
+     * @var string
+     */
+    private $plugin_slug;
 
     /**
      * Cliente da API, criado sob demanda.
@@ -64,11 +84,8 @@ final class IDB_Plugin {
      * Lê o slug configurado e registra os hooks (uma única vez).
      */
     private function __construct() {
-        // Slug configurado lido aqui (antes em plugin_init(), num callback de plugins_loaded).
-        $idb_config = get_option( 'idb_config' );
-        if ( is_array( $idb_config ) && ! empty( $idb_config['plugin_slug'] ) ) {
-            $this->plugin_slug = $idb_config['plugin_slug'];
-        }
+        $config            = $this->get_config();
+        $this->plugin_slug = $config['plugin_slug'];
 
         add_action( 'init', array( $this, 'load_translation'));
         add_action( 'init', array( $this, 'register_cdn_styles'));
@@ -114,6 +131,26 @@ final class IDB_Plugin {
     }
 
     /**
+     * Configuração do plugin (opção idb_config com os valores padrão), lida uma vez por requisição.
+     * Slug e URL da API vazios caem no padrão.
+     *
+     * @return array
+     */
+    public function get_config() {
+        if ( null === $this->config ) {
+            $saved  = get_option( 'idb_config', array() );
+            $config = wp_parse_args( is_array( $saved ) ? $saved : array(), self::DEFAULTS );
+            foreach ( array( 'plugin_slug', 'mgdi_api_url' ) as $key ) {
+                if ( ! is_string( $config[ $key ] ) || '' === $config[ $key ] ) {
+                    $config[ $key ] = self::DEFAULTS[ $key ];
+                }
+            }
+            $this->config = $config;
+        }
+        return $this->config;
+    }
+
+    /**
      * Cliente da API MGDI (com cache e disjuntor).
      *
      * @return IDB_Api_Client
@@ -142,7 +179,8 @@ final class IDB_Plugin {
      * Limpa o cache da API (configurações salvas: a URL ou o slug podem ter mudado).
      */
     public function flush_api_cache() {
-        $this->api = null;
+        $this->config = null;
+        $this->api    = null;
         IDB_Api_Client::flush_cache();
     }
 
@@ -165,8 +203,8 @@ final class IDB_Plugin {
      * Get the current API URL from settings
      */
     private function get_api_url() {
-        $idb_config = get_option('idb_config');
-        return (!empty($idb_config['mgdi_api_url'])) ? $idb_config['mgdi_api_url'] : $this->default_api_url;
+        $config = $this->get_config();
+        return $config['mgdi_api_url'];
     }
 
 

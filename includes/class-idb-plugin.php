@@ -7,6 +7,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Classe principal: hooks, roteamento e configurações.
+ */
 final class IDB_Plugin {
 
     /**

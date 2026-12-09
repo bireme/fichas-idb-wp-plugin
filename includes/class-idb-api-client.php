@@ -9,6 +9,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Cliente da API MGDI.
+ */
 final class IDB_Api_Client {
 
     /** Tempo de cache de uma ficha encontrada e da lista de indicadores. */
@@ -40,6 +43,8 @@ final class IDB_Api_Client {
     private $base_url;
 
     /**
+     * Guarda a URL base; não registra hooks.
+     *
      * @param string $base_url URL base da API MGDI.
      */
     public function __construct( $base_url ) {
